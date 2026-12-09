@@ -24,7 +24,7 @@ import {
 export const Route = createFileRoute("/indicadores")({
   head: () => ({
     meta: [
-      { title: "Indicadores — CuidadoPreNeo" },
+      { title: "Indicadores — QualiPréNeo" },
       {
         name: "description",
         content:

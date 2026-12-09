@@ -14,13 +14,13 @@ import { SiteFooter } from "@/components/SiteFooter";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Ranking Nacional — CuidadoPreNeo" },
+      { title: "Ranking Nacional — QualiPréNeo" },
       {
         name: "description",
         content:
           "Ranking dos municípios brasileiros pelo Índice Composto QualiPréNeo de qualidade da assistência perinatal e materno-infantil.",
       },
-      { property: "og:title", content: "Ranking Nacional — CuidadoPreNeo" },
+      { property: "og:title", content: "Ranking Nacional — QualiPréNeo" },
       {
         property: "og:description",
         content:

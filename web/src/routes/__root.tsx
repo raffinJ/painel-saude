@@ -76,14 +76,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "CuidadoPreNeo — Observatório Perinatal" },
+      { title: "QualiPréNeo — Observatório Perinatal" },
       {
         name: "description",
         content:
           "Plataforma pública de indicadores de qualidade da assistência pré-natal, ao parto e neonatal nos municípios brasileiros.",
       },
       { name: "author", content: "Projeto Cuidado Pré e Neonatal" },
-      { property: "og:title", content: "CuidadoPreNeo — Observatório Perinatal" },
+      { property: "og:title", content: "QualiPréNeo — Observatório Perinatal" },
       {
         property: "og:description",
         content:

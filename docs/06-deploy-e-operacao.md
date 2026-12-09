@@ -42,10 +42,9 @@ acesso.
 ## 6.4 Domínio e identidade
 
 `[A DEFINIR]` — domínio próprio (se houver) além do subdomínio padrão do
-serviço de hospedagem escolhido, responsável pelo registro/DNS. Ver
-também a pendência sobre o nome oficial do projeto ("QualiPréNeo" vs.
-"CuidadoPreNeo", usado hoje no frontend) em
-[02-arquitetura.md §2.6](02-arquitetura.md#26-frontend-react-web).
+serviço de hospedagem escolhido, responsável pelo registro/DNS. O nome
+oficial do projeto é "QualiPréNeo" (ver
+[02-arquitetura.md §2.6](02-arquitetura.md#26-frontend-react-web)).
 
 ## 6.5 Monitoramento
 

@@ -14,7 +14,7 @@ import type { IndicadorData, IndicadorMeta } from "@/lib/indicadores-data";
 export const Route = createFileRoute("/mapas-municipais")({
   head: () => ({
     meta: [
-      { title: "Mapas municipais — CuidadoPreNeo" },
+      { title: "Mapas municipais — QualiPréNeo" },
       {
         name: "description",
         content:

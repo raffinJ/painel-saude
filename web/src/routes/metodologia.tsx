@@ -6,11 +6,11 @@ import { DetalhamentoIndicadores } from "@/components/metodologia/DetalhamentoIn
 export const Route = createFileRoute("/metodologia")({
   head: () => ({
     meta: [
-      { title: "Metodologia — CuidadoPreNeo" },
+      { title: "Metodologia — QualiPréNeo" },
       {
         name: "description",
         content:
-          "Fontes de dados, definição dos indicadores e ferramentas usadas na construção do observatório CuidadoPreNeo.",
+          "Fontes de dados, definição dos indicadores e ferramentas usadas na construção do observatório QualiPréNeo.",
       },
     ],
   }),
@@ -33,9 +33,9 @@ function MetodologiaPage() {
         </section>
 
         <section className="py-10 space-y-4 border-b border-border">
-          <h2 className="font-display text-2xl">O que é o CuidadoPreNeo</h2>
+          <h2 className="font-display text-2xl">O que é o QualiPréNeo</h2>
           <p className="text-muted-foreground leading-relaxed">
-            O CuidadoPreNeo é um painel público de indicadores de qualidade da
+            O QualiPréNeo é um painel público de indicadores de qualidade da
             assistência pré-natal, ao parto e neonatal nos municípios
             brasileiros, desenvolvido no âmbito do Projeto Cuidado Pré e
             Neonatal (Chamada 46/2022 Decit/CNPq), coordenado pela Profa. Aline
