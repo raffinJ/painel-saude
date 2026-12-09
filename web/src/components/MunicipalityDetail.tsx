@@ -1,12 +1,8 @@
 import { useEffect, useState } from "react";
 import type { Municipality } from "@/lib/ranking-data";
-import { SUB_SCORE_LABELS, YEARS } from "@/lib/ranking-data";
 import { downloadCsv } from "@/lib/csv";
-import {
-  fetchRankingReal,
-  type RankingMunicipioReal,
-} from "@/lib/ranking-real";
-import { normalizeSearch } from "@/lib/search";
+import { fetchRankingReal } from "@/lib/ranking-real";
+import type { IndicadorDataSimples, SeriePonto } from "@/lib/indicadores-data";
 import {
   COMPARADOR_MAX,
   addToComparador,
@@ -16,51 +12,62 @@ import {
 
 type Props = { m: Municipality };
 
+// Série histórica real do índice composto por município, do mesmo JSON que
+// alimenta a página Indicadores. Carregada uma vez e reaproveitada.
+const SERIE_ANOS = 6;
+let serieCache: Promise<Map<string, SeriePonto[]>> | null = null;
+function fetchSeriesComposto(): Promise<Map<string, SeriePonto[]>> {
+  if (!serieCache) {
+    serieCache = fetch(
+      `${import.meta.env.BASE_URL}data/indicadores/indicador_composto.json`,
+    )
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then(
+        (d: IndicadorDataSimples) =>
+          new Map(d.municipios.map((mu) => [mu.codibge, mu.serie])),
+      )
+      .catch((err) => {
+        serieCache = null;
+        throw err;
+      });
+  }
+  return serieCache;
+}
+
 export function MunicipalityDetail({ m }: Props) {
   const [baixando, setBaixando] = useState(false);
-  const isTop = m.rank <= 500;
-  const accent = isTop ? "var(--color-brand)" : "var(--color-accent-warm)";
-  const maxTrend = Math.max(...m.trend);
 
-  // O ibge do mock (usado só para a vitrine da roleta) não corresponde ao
-  // codibge da base real — o comparador (e todo o resto do site) usa a base
-  // real, então resolvemos o codibge correto por nome+UF antes de
-  // adicionar/remover, senão o município entra no comparador com um código
-  // que não bate com nada e aparece só como "Município <código>".
-  const [reais, setReais] = useState<RankingMunicipioReal[]>([]);
+  const [series, setSeries] = useState<Map<string, SeriePonto[]> | null>(null);
+  const [serieErro, setSerieErro] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    fetchRankingReal()
-      .then((r) => {
-        if (!cancelled) setReais(r);
+    fetchSeriesComposto()
+      .then((s) => {
+        if (!cancelled) setSeries(s);
       })
       .catch(() => {
-        if (!cancelled) setReais([]);
+        if (!cancelled) setSerieErro(true);
       });
     return () => {
       cancelled = true;
     };
   }, []);
-  const real = reais.find(
-    (r) => normalizeSearch(r.name) === normalizeSearch(m.name) && r.uf === m.uf,
-  );
+  const trend = (series?.get(m.ibge) ?? [])
+    .filter((p) => Number.isFinite(p.valor))
+    .sort((a, b) => a.ano - b.ano)
+    .slice(-SERIE_ANOS);
+  const maxTrend = Math.max(0, ...trend.map((p) => p.valor));
 
   const comparador = useComparador();
-  const noComparador = real ? comparador.includes(real.codibge) : false;
+  const noComparador = comparador.includes(m.ibge);
   const comparadorCheio = !noComparador && comparador.length >= COMPARADOR_MAX;
 
   const handleToggleComparador = () => {
-    if (!real) {
-      alert(
-        "Não foi possível localizar este município na base de dados. Tente novamente em instantes.",
-      );
-      return;
-    }
     if (noComparador) {
-      removeFromComparador(real.codibge);
+      removeFromComparador(m.ibge);
       return;
     }
-    const ok = addToComparador(real.codibge);
+    const ok = addToComparador(m.ibge);
     if (!ok) {
       alert(
         `Você pode comparar até ${COMPARADOR_MAX} municípios por vez. Remova um antes de adicionar outro.`,
@@ -74,7 +81,15 @@ export function MunicipalityDetail({ m }: Props) {
       const municipios = await fetchRankingReal();
       downloadCsv(
         "indicador_composto_dados_brutos.csv",
-        ["rank", "codibge", "municipio", "uf", "regiao", "indice_composto", "populacao"],
+        [
+          "rank",
+          "codibge",
+          "municipio",
+          "uf",
+          "regiao",
+          "indice_composto",
+          "populacao",
+        ],
         municipios.map((r) => [
           r.rank,
           r.codibge,
@@ -86,7 +101,9 @@ export function MunicipalityDetail({ m }: Props) {
         ]),
       );
     } catch {
-      alert("Não foi possível carregar os dados para download. Tente novamente.");
+      alert(
+        "Não foi possível carregar os dados para download. Tente novamente.",
+      );
     } finally {
       setBaixando(false);
     }
@@ -108,8 +125,10 @@ export function MunicipalityDetail({ m }: Props) {
               {m.name}
             </h2>
             <div className="mt-1 text-sm opacity-80">
-              {m.uf} · {m.population.toLocaleString("pt-BR")} hab · IBGE{" "}
-              {real?.codibge ?? m.ibge}
+              {m.uf}
+              {m.population != null &&
+                ` · ${m.population.toLocaleString("pt-BR")} hab`}{" "}
+              · IBGE {m.ibge}
             </div>
           </div>
           <div className="text-right">
@@ -125,78 +144,53 @@ export function MunicipalityDetail({ m }: Props) {
           </div>
         </div>
 
-        {/* Temporal trend */}
+        {/* Temporal trend (menor é melhor: barra mais baixa = melhor) */}
         <div className="mt-8">
           <div className="flex items-end justify-between mb-2">
             <span className="font-mono text-[10px] uppercase tracking-widest opacity-70">
-              Série 2018–2023
+              {trend.length > 1
+                ? `Série ${trend[0].ano}–${trend[trend.length - 1].ano}`
+                : "Série histórica"}
             </span>
-            <span className="font-mono text-[10px] opacity-70">
-              Δ {(m.trend[m.trend.length - 1] - m.trend[0]).toFixed(1)} pts
-            </span>
+            {trend.length > 1 && (
+              <span className="font-mono text-[10px] opacity-70">
+                Δ {(trend[trend.length - 1].valor - trend[0].valor).toFixed(1)}{" "}
+                pts
+              </span>
+            )}
           </div>
-          <div className="h-16 flex items-end gap-1">
-            {m.trend.map((v, i) => (
-              <div
-                key={i}
-                className="flex-1 flex flex-col items-center gap-1"
-              >
+          {trend.length > 0 ? (
+            <div className="h-16 flex items-end gap-1">
+              {trend.map((p, i) => (
                 <div
-                  className="w-full bg-white/70"
-                  style={{
-                    height: `${(v / maxTrend) * 100}%`,
-                    backgroundColor:
-                      i === m.trend.length - 1
-                        ? "white"
-                        : "rgba(255,255,255,0.45)",
-                  }}
-                />
-                <span className="font-mono text-[9px] opacity-60">
-                  {YEARS[i]}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Sub-scores table */}
-      <div className="border border-border bg-card">
-        <div className="border-b border-border px-5 py-3 flex items-center justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-            Decomposição por grupo de indicadores
-          </span>
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-            Escala 0–100
-          </span>
-        </div>
-        <div className="divide-y divide-border">
-          {(Object.keys(SUB_SCORE_LABELS) as (keyof typeof SUB_SCORE_LABELS)[]).map(
-            (key) => {
-              const v = m.scores[key];
-              return (
-                <div
-                  key={key}
-                  className="px-5 py-4 grid grid-cols-[140px_1fr_60px] items-center gap-4"
+                  key={p.ano}
+                  className="flex-1 h-full flex flex-col justify-end items-center gap-1"
+                  title={`${p.ano}: ${p.valor.toFixed(1)}`}
                 >
-                  <span className="font-medium text-sm">
-                    {SUB_SCORE_LABELS[key]}
-                  </span>
-                  <div className="relative h-1.5 bg-muted overflow-hidden">
-                    <div
-                      className="absolute inset-y-0 left-0"
-                      style={{
-                        width: `${v}%`,
-                        backgroundColor: accent,
-                      }}
-                    />
-                  </div>
-                  <span className="font-display text-2xl leading-none tabular-nums text-right">
-                    {v.toFixed(0)}
+                  <div
+                    className="w-full"
+                    style={{
+                      height: `${maxTrend > 0 ? (p.valor / maxTrend) * 100 : 0}%`,
+                      backgroundColor:
+                        i === trend.length - 1
+                          ? "white"
+                          : "rgba(255,255,255,0.45)",
+                    }}
+                  />
+                  <span className="font-mono text-[9px] opacity-60">
+                    {p.ano}
                   </span>
                 </div>
-              );
-            },
+              ))}
+            </div>
+          ) : (
+            <div className="h-16 flex items-center font-mono text-[10px] opacity-60">
+              {serieErro
+                ? "Não foi possível carregar a série histórica."
+                : series
+                  ? "Sem série histórica para este município."
+                  : "Carregando série histórica…"}
+            </div>
           )}
         </div>
       </div>

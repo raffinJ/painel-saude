@@ -1,11 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  TOP_15,
-  BOTTOM_15,
-  NATIONAL_MEAN,
-  NATIONAL_STDDEV,
+  montarVitrine,
+  RANKING_ANO,
+  type Municipality,
 } from "@/lib/ranking-data";
+import {
+  fetchRankingReal,
+  type RankingMunicipioReal,
+} from "@/lib/ranking-real";
 import { RouletteRanking } from "@/components/RouletteRanking";
 import { MunicipalityDetail } from "@/components/MunicipalityDetail";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -32,7 +35,24 @@ export const Route = createFileRoute("/")({
 });
 
 function RankingHome() {
-  const [selected, setSelected] = useState(TOP_15[0]);
+  const [base, setBase] = useState<RankingMunicipioReal[] | null>(null);
+  const [erro, setErro] = useState(false);
+  const carregar = () => {
+    setErro(false);
+    fetchRankingReal()
+      .then(setBase)
+      .catch(() => setErro(true));
+  };
+  useEffect(carregar, []);
+
+  const vitrine = useMemo(() => (base ? montarVitrine(base) : null), [base]);
+  const [selected, setSelected] = useState<Municipality | null>(null);
+  const emFoco = selected ?? vitrine?.top[0] ?? null;
+  const fmt = (v: number) =>
+    v.toLocaleString("pt-BR", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -44,25 +64,43 @@ function RankingHome() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
             <div className="max-w-2xl">
               <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-brand-dark mb-4">
-                Índice Composto QualiPréNeo · Ano-base 2023
+                Índice Composto QualiPréNeo · Ano-base {RANKING_ANO}
               </div>
               <h1 className="font-display text-5xl md:text-7xl leading-[0.9] text-balance">
                 Como cada município do Brasil cuida da mãe e do recém-nascido.
               </h1>
               <p className="mt-5 max-w-md text-muted-foreground">
-                Ranking de 5.570 municípios baseado em 43 indicadores de
-                pré-natal, parto, neonatal, puerpério e perinatal. Arraste a
-                roleta para explorar os extremos.
+                Ranking de{" "}
+                {vitrine ? vitrine.total.toLocaleString("pt-BR") : "todos os"}{" "}
+                municípios baseado em 43 indicadores de pré-natal, parto,
+                neonatal, puerpério e perinatal. Arraste a roleta para explorar
+                os extremos.
               </p>
             </div>
             <FilterBar />
           </div>
 
           <div className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-6">
-            <Stat label="Municípios avaliados" value="5.570" />
-            <Stat label="Média nacional" value={NATIONAL_MEAN.toFixed(1)} />
-            <Stat label="Desvio padrão" value={`± ${NATIONAL_STDDEV.toFixed(1)}`} />
-            <Stat label="Amplitude 2023" value="21.4 – 64.0" />
+            <Stat
+              label="Municípios avaliados"
+              value={vitrine ? vitrine.total.toLocaleString("pt-BR") : "—"}
+            />
+            <Stat
+              label="Média municipal"
+              value={vitrine ? fmt(vitrine.media) : "—"}
+            />
+            <Stat
+              label="Desvio padrão"
+              value={vitrine ? `± ${fmt(vitrine.desvioPadrao)}` : "—"}
+            />
+            <Stat
+              label={`Amplitude ${RANKING_ANO}`}
+              value={
+                vitrine
+                  ? `${fmt(vitrine.melhorValor)} – ${fmt(vitrine.piorValor)}`
+                  : "—"
+              }
+            />
           </div>
         </section>
 
@@ -87,17 +125,37 @@ function RankingHome() {
               </div>
             </div>
             <div className="border border-border bg-card">
-              <RouletteRanking
-                top={TOP_15}
-                bottom={BOTTOM_15}
-                selectedIbge={selected.ibge}
-                onSelect={setSelected}
-              />
+              {vitrine && emFoco ? (
+                <RouletteRanking
+                  top={vitrine.top}
+                  bottom={vitrine.bottom}
+                  fullDataset={base ?? []}
+                  selectedIbge={emFoco.ibge}
+                  onSelect={setSelected}
+                />
+              ) : (
+                <div className="p-8 text-sm text-muted-foreground">
+                  {erro ? (
+                    <>
+                      Não foi possível carregar o ranking.{" "}
+                      <button
+                        type="button"
+                        onClick={carregar}
+                        className="underline text-brand-dark"
+                      >
+                        Tentar novamente
+                      </button>
+                    </>
+                  ) : (
+                    "Carregando ranking…"
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
           <div className="lg:col-span-7 xl:col-span-7">
-            <MunicipalityDetail m={selected} />
+            {emFoco && <MunicipalityDetail m={emFoco} />}
           </div>
         </section>
 
@@ -153,11 +211,31 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 function MethodologyStrip() {
   const groups = [
-    { name: "Pré-natal", count: 12, desc: "Acesso, adequação e qualidade do acompanhamento gestacional." },
-    { name: "Parto", count: 8, desc: "Práticas assistenciais e desfechos no momento do parto." },
-    { name: "Neonatal", count: 10, desc: "Cuidado ao recém-nascido nos primeiros 28 dias de vida." },
-    { name: "Puerpério", count: 6, desc: "Acompanhamento da mãe após o parto." },
-    { name: "Perinatal", count: 7, desc: "Mortalidade, letalidade e desfechos combinados." },
+    {
+      name: "Pré-natal",
+      count: 12,
+      desc: "Acesso, adequação e qualidade do acompanhamento gestacional.",
+    },
+    {
+      name: "Parto",
+      count: 8,
+      desc: "Práticas assistenciais e desfechos no momento do parto.",
+    },
+    {
+      name: "Neonatal",
+      count: 10,
+      desc: "Cuidado ao recém-nascido nos primeiros 28 dias de vida.",
+    },
+    {
+      name: "Puerpério",
+      count: 6,
+      desc: "Acompanhamento da mãe após o parto.",
+    },
+    {
+      name: "Perinatal",
+      count: 7,
+      desc: "Mortalidade, letalidade e desfechos combinados.",
+    },
   ];
   return (
     <section className="mt-24 pt-12 border-t border-border">
@@ -198,4 +276,3 @@ function MethodologyStrip() {
     </section>
   );
 }
-
