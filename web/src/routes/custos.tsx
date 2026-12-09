@@ -28,7 +28,7 @@ import {
 export const Route = createFileRoute("/custos")({
   head: () => ({
     meta: [
-      { title: "Custos hospitalares — CuidadoPreNeo" },
+      { title: "Custos hospitalares — QualiPréNeo" },
       {
         name: "description",
         content:

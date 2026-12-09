@@ -11,12 +11,12 @@ export function SiteHeader() {
         <div className="flex items-center gap-3">
           <img
             src={logo}
-            alt="CuidadoPreNeo"
+            alt="QualiPréNeo"
             className="h-10 w-auto object-contain"
           />
           <div className="hidden lg:flex flex-col leading-none">
             <span className="font-display italic text-xl text-brand-dark">
-              CuidadoPreNeo
+              QualiPréNeo
             </span>
             <span className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground mt-0.5">
               Observatório perinatal

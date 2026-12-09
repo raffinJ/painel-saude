@@ -177,9 +177,11 @@ Rotas hoje:
   Bandeira, Paraíso das Águas) — aparecem no ranking normalmente, só não
   têm polígono próprio no mapa.
 
-`[A DEFINIR]` — nome final do projeto: o frontend usa a marca
-"CuidadoPreNeo" no header/footer, enquanto o resto do projeto (dados,
-docs) usa "QualiPréNeo" — alinhar com a equipe qual é o nome oficial.
+Nome do projeto: o frontend usa "QualiPréNeo" em todo lugar (header,
+títulos das páginas, metodologia), igual ao resto do projeto (dados, docs).
+O nome antigo "CuidadoPreNeo" só sobrevive na chave interna do
+`localStorage` do comparador (`cuidadopreneo_comparador`), mantida para não
+apagar as seleções salvas de quem já usa o site.
 
 ## 2.7 Fluxo de dados ponta a ponta
 

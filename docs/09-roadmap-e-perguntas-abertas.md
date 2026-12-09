@@ -43,7 +43,7 @@ falta portar (ver comparação detalhada em
       indicador ao longo do tempo — parcialmente coberta pela aba
       Indicadores com Brasil selecionado, mas sem o comparativo por
       região lado a lado que a home do Streamlit tinha)
-- [ ] Alinhar o nome do projeto no frontend ("CuidadoPreNeo") com o resto
+- [x] Alinhar o nome do projeto no frontend ("CuidadoPreNeo") com o resto
       da documentação ("QualiPréNeo") — ver
       [02-arquitetura.md §2.6](02-arquitetura.md#26-frontend-react-web)
 - [ ] Decidir se/quando `_legacy_streamlit/` pode ser removido de vez

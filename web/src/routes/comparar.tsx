@@ -23,7 +23,7 @@ import type { IndicadorMeta } from "@/lib/indicadores-data";
 export const Route = createFileRoute("/comparar")({
   head: () => ({
     meta: [
-      { title: "Comparador de municípios — CuidadoPreNeo" },
+      { title: "Comparador de municípios — QualiPréNeo" },
       {
         name: "description",
         content:
